@@ -154,7 +154,7 @@ test('interface : pas de innerHTML ; libellés relaunch.* présents en français
 });
 
 test('documentation : « lecture seule » ne reste pas sans son exception dans les docs et le serveur', () => {
-  assert.ok(/Relaunching a blocked session/.test(read('SECURITY.md')));
+  assert.ok(/Relaunching a blocked or stopped session/.test(read('SECURITY.md')));
   for (const f of ['README.md', 'README.fr.md', 'FORMAT.md', 'FORMAT.fr.md']) {
     assert.ok(/relaunch|relance/i.test(read(f)), `${f} décrit la relance`);
   }

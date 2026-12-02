@@ -21,9 +21,9 @@ Report it privately through GitHub: open the repository's **Security** tab and c
 
 This is a local dashboard served on `127.0.0.1`. It is read-only for projects, with the exceptions described below, so reports about exposure beyond the local machine, cross-origin access, or unsafe handling of project files are especially useful.
 
-## Relaunching a blocked session (the one action that runs a command)
+## Relaunching a blocked or stopped session (the one action that runs a command)
 
-A blocked session node can be relaunched from the page: the server runs `claude -p --resume <claudeSessionId> --output-format json`. What this does and what it exposes:
+A session node that is blocked, or stopped without finishing (`pending`), can be relaunched from the page: the server runs `claude -p --resume <claudeSessionId> --output-format json`. What this does and what it exposes:
 
 - It runs one Claude Code process with the **full rights of the user** who runs the dashboard. The dashboard cannot grant less than that: approval requests are refused in `-p` mode unless the user sets `claudePermissionMode` in their own `config.json`.
 - Only sessions known from the latest snapshot can be targeted. The page sends a project id, a node id and a confirmation; the session id, folder and command are resolved by the server. A sub-agent relaunches its owning session. Sessions still alive, sessions whose transcript changed in the last 60 seconds, and sessions with a relaunch already running are refused.

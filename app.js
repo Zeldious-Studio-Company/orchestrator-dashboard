@@ -6,7 +6,7 @@ const DICT = {
   fr: {
     'app': 'Orchestrateur', 'doc.title': '{project} · orchestrateur', 'project': 'Projet', 'lang.switch': 'English',
     'conn.wait': 'connexion…', 'conn.live': 'en direct', 'conn.lost': 'déconnecté — reconnexion…', 'updated': 'dernier changement {ago}',
-    'footer.ro': 'Lecture seule (sauf « Ouvrir le dossier » / « Afficher dans l\'explorateur » des étapes, la relance confirmée d\'une session bloquée et l\'envoi confirmé d\'un message à une session) · données de', 'footer.rt': 'rafraîchi en temps réel',
+    'footer.ro': 'Lecture seule (sauf « Ouvrir le dossier » / « Afficher dans l\'explorateur » des étapes, la relance confirmée d\'une session bloquée ou à reprendre et l\'envoi confirmé d\'un message à une session) · données de', 'footer.rt': 'rafraîchi en temps réel',
     'proj.todo': (p) => `${p.n} à faire`, 'proj.missing': 'dossier introuvable', 'proj.others': 'Actions humaines en attente dans les autres projets',
     'run.frozen': 'GEL d\'urgence', 'run.paused': 'en pause', 'run.idle': 'au repos', 'run.error': 'erreur', 'run.active': (p) => `actif · ${p.n} session${s_(p.n)}`,
     'err.read': 'Erreur de lecture', 'err.missingDir': 'Dossier du projet introuvable : {dir}', 'err.noAdapter': 'Aucun orchestrateur reconnu dans {dir}.',
@@ -83,7 +83,7 @@ const DICT = {
   en: {
     'app': 'Orchestrator', 'doc.title': '{project} · orchestrator', 'project': 'Project', 'lang.switch': 'Français',
     'conn.wait': 'connecting…', 'conn.live': 'live', 'conn.lost': 'disconnected — reconnecting…', 'updated': 'last change {ago}',
-    'footer.ro': 'Read-only (except the steps\' "Open folder" / "Show in file explorer", the confirmed relaunch of a blocked session, and the confirmed message sent to a session) · data from', 'footer.rt': 'updated in real time',
+    'footer.ro': 'Read-only (except the steps\' "Open folder" / "Show in file explorer", the confirmed relaunch of a blocked or stopped session, and the confirmed message sent to a session) · data from', 'footer.rt': 'updated in real time',
     'proj.todo': (p) => `${p.n} to do`, 'proj.missing': 'folder not found', 'proj.others': 'Human actions waiting in the other projects',
     'run.frozen': 'EMERGENCY FREEZE', 'run.paused': 'paused', 'run.idle': 'idle', 'run.error': 'error', 'run.active': (p) => `active · ${p.n} session${s_(p.n)}`,
     'err.read': 'Read error', 'err.missingDir': 'Project folder not found: {dir}', 'err.noAdapter': 'No known orchestrator in {dir}.',
@@ -1155,6 +1155,9 @@ function closeMapDetail(back) {
 let relaunchConfirm = null; // id du nœud dont la confirmation est ouverte
 const relaunchNote = new Map(); // id de nœud -> { text, cls } (retour du serveur)
 const relaunchPlanOf = (node) => ((snap && snap.relaunch && snap.relaunch.nodes) || {})[node] || null;
+// bloc de relance d'un nœud de session : session bloquée, ou arrêtée sans avoir fini (« à reprendre », issue #27).
+// Le serveur garde ses refus (vivante, transcrit récent, exécution en cours) : le bouton reste alors grisé avec sa raison.
+const showsRelaunch = (s) => !!s && (s.status === 'blocked' || (!!s.pending && !['done', 'handed-off'].includes(s.status)));
 // raison affichée pour un nœud non relançable ; '' si la relance est possible
 function relaunchWhy(node) {
   const p = relaunchPlanOf(node);
@@ -1336,7 +1339,7 @@ function renderMapDetail(force) {
         s.status ? statusBadge(s.status) : null, model ? h('span', { class: 'badge', style: `color:${modelColor(model)}` }, shortModel(model)) : null, h('span', { class: 'sp' }), close),
       h('div', { class: 'desc' }, [s.phase ? t('d.phase', { p: s.phase }) : '', s.mode ? t('d.mode', { m: s.mode }) : '', (s.inProgress || []).length ? t('d.inprog', { x: s.inProgress.join(', ') }) : '',
         s.waitingFor ? t('d.waits', { x: s.waitingFor }) : '', s.blockedReason ? t('d.blocked', { x: s.blockedReason }) : '', a ? t('d.subs', { n: a.agentCount || 0 }) : ''].filter(Boolean).join(' · ') || '—'),
-      s.status === 'blocked' ? relaunchBlock(mapSel) : null,
+      showsRelaunch(s) ? relaunchBlock(mapSel) : null,
       msgBlock(mapSel),
       evs.length ? table([t('d.time'), t('d.who'), t('d.tool')], evs.map((e) => h('tr', null, h('td', { class: 'mono muted' }, hhmmss(e.ts)), h('td', null, e.agent || t('d.theSession')), h('td', null, toolCell(e)))))
         : h('div', { class: 'muted' }, t('d.noTools')));

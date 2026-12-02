@@ -9,7 +9,7 @@ A live, local web dashboard for **AI agent orchestrators**. It shows what your o
 - **Live map, usage quotas and log.** The dashboard shows the live map, the plan's usage quotas and the log. Sessions, live activity, pending instructions and events are shown on the map: the « You » and « Events » nodes and the session detail (click a session node).
 - **Several projects** in one page (project selector), **English and French** interface.
 - **Any orchestrator**: write one JSON file, or add a small adapter. Works with any language or framework.
-- **No dependencies** (Node.js 18+), **read-only** for projects (confirmed actions run `claude`: relaunching a blocked session and writing a message to a session, see below), served on `127.0.0.1` only.
+- **No dependencies** (Node.js 18+), **read-only** for projects (confirmed actions run `claude`: relaunching a blocked or stopped session and writing a message to a session, see below), served on `127.0.0.1` only.
 
 ## Requirements
 
@@ -76,7 +76,7 @@ The full format (sessions, agents, activity, phases, usage, tasks, translations)
 
 **Claude Code users**: give a session's `claudeSessionId` and the dashboard reads its model, sub-agents and their tools from the local Claude Code transcripts (read-only).
 
-**Relaunching a blocked session**: a blocked session with a valid `claudeSessionId` that is not alive gets a **Relaunch the session** button. After a confirmation box (project, session, folder and exact command), the dashboard runs `claude -p --resume <id> --output-format json` in the project folder, and shows whether it is running, finished or failed. The binary comes from `claudePath` in the dashboard's `config.json` (or the `ORCH_DASHBOARD_CLAUDE` variable); a `.cmd` script is refused. `claudePermissionMode` (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`) is optional and set only by the user. See [SECURITY.md](SECURITY.md).
+**Relaunching a blocked or stopped session**: a session that is blocked, or stopped without finishing (`pending`), with a valid `claudeSessionId` and not alive, gets a **Relaunch the session** button. After a confirmation box (project, session, folder and exact command), the dashboard runs `claude -p --resume <id> --output-format json` in the project folder, and shows whether it is running, finished or failed. The binary comes from `claudePath` in the dashboard's `config.json` (or the `ORCH_DASHBOARD_CLAUDE` variable); a `.cmd` script is refused. `claudePermissionMode` (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`) is optional and set only by the user. See [SECURITY.md](SECURITY.md).
 
 **Writing to a session**: a node that is not alive (a session, a sub-agent, a workflow session) gets a **Write to the session** button. You type a message (up to 4000 characters, and 8 KB in bytes: about 2700 CJK characters or emoji), then confirm a box that shows the project, session, folder, exact command and the text. The dashboard runs the same `claude -p --resume <id>` command and passes the message on standard input; a sub-agent's message is sent to its owning session with a prefix naming the agent. Tools, « You » and « Events » have no such button. Messages are logged without their text. See [SECURITY.md](SECURITY.md).
 

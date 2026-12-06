@@ -50,7 +50,7 @@ Tous les champs sont facultatifs, sauf ceux marqués *(requis)*. Les dates sont 
     "status": "waiting",                               // running | starting | waiting | blocked | paused | done | handed-off | idle | failed
     "phase": "Code", "mode": "…", "inProgress": ["SHOP-12"], "waitingFor": "review", "blockedReason": "…",
     "model": "claude-sonnet-5-5",                      // modèle affiché dans la bulle
-    "claudeSessionId": "…",                            // session Claude Code : modèle et sous-agents lus dans son transcript ; lettres, chiffres, _ et -, 8 à 80 caractères, ne commençant pas par « - ». Relançable et écrivable depuis la page seulement si alive est false (les sous-agents relancent ou écrivent à leur session propriétaire ; le binaire est réglé dans le config.json du tableau de bord, jamais dans ce fichier)
+    "claudeSessionId": "…",                            // session Claude Code : modèle et sous-agents lus dans son transcript, cherché dans le dossier Claude de ce projet, puis dans celui des autres projets inscrits (une session lancée depuis un autre projet inscrit, comme le dépôt d'un jeu, garde ses sous-agents et les agents de ses workflows sur la carte) ; lettres, chiffres, _ et -, 8 à 80 caractères, ne commençant pas par « - ». Relançable et écrivable depuis la page seulement si alive est false (les sous-agents relancent ou écrivent à leur session propriétaire ; le binaire est réglé dans le config.json du tableau de bord, jamais dans ce fichier)
     "started": "…", "updated": "…", "host": "…", "note": "…", "pending": false   // pending : true garde la session sur la carte tant qu'elle n'est pas terminée, même si elle ne tourne plus
   }],
 

@@ -126,10 +126,19 @@ function snapshotOf(e, targets) {
   const a = detect(e.dir, e, e.adapter) || detect(e.dir, e);
   if (!a) return { ...base, adapter: e.adapter, project: { name: path.basename(e.dir), dir: e.dir }, error: T('err.noAdapter', { dir: e.dir }) };
   try {
-    const s = a.snapshot(e.dir, { targets, entry: e });
+    const dirs = registry().map((x) => x.dir); // projets inscrits : transcripts d'une session lancée ailleurs (issue #29)
+    const s = a.snapshot(e.dir, { targets, entry: e, dirs });
     const snap = L.attachTasks({ ...base, adapter: a.id, adapterName: a.name || a.id, ...s });
     // relance (issue #24) : plan par nœud, mode de permission du réglage, états des lancements du projet
     snap.relaunch = { nodes: L.relaunchPlan(snap), mode: L.settings().claudePermissionMode };
+    // dossier où la commande part (issue #29) : celui de la session, refus s'il n'est pas sûr
+    const bySess = new Map((snap.sessions || []).map((x) => [x.id, x]));
+    for (const p of Object.values(snap.relaunch.nodes)) {
+      const x = p.ok && bySess.get(p.session);
+      if (!x) continue;
+      const d = L.sessionDir(String(x.claudeSessionId), e.dir, dirs).dir;
+      if (d) p.dir = d; else { p.ok = false; p.reason = 'otherFolder'; }
+    }
     snap.runs = runsOf(e.id);
     return snap;
   } catch (err) {
@@ -346,7 +355,9 @@ function serve(port) {
     const key = `${pid}|${s.id}`;
     const cur = RUNS.get(key);
     if (cur && cur.state === 'running') return done('refus : déjà en cours', 409, { error: 'refused', reason: 'running' });
-    const tf = L.findTranscript(s.claudeSessionId, [e.dir]);
+    const where = L.sessionDir(s.claudeSessionId, e.dir, registry().map((x) => x.dir));
+    if (!where.dir) return done('refus : otherFolder', 409, { error: 'refused', reason: 'otherFolder' });
+    const tf = where.file;
     const st = tf && L.stat(tf);
     if (st && Date.now() - st.mtimeMs < L.WRITE_QUIET_MS) return done('refus : transcrit récent', 409, { error: 'refused', reason: 'recent' });
     const cmd = L.claudeCommand();
@@ -355,7 +366,7 @@ function serve(port) {
     const text = msg ? L.messageText(b.text, node, s) : L.RESUME_TEXT;
     const log = (outcome) => auditLog(msg ? 'message' : 'relance', node, size, outcome);
     // lancement synchrone impossible : une seule ligne de journal (celle-ci) et une réponse qui ne dit pas « lancé »
-    if (!startRun(key, { file: cmd.file, args, cwd: e.dir, text, log })) return done('échec : lancement', 500, { error: 'launch' });
+    if (!startRun(key, { file: cmd.file, args, cwd: where.dir, text, log })) return done('échec : lancement', 500, { error: 'launch' });
     done('lancé', 202, { ok: true, state: 'running' });
   }
   const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);

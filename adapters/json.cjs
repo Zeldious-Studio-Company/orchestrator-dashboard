@@ -97,11 +97,12 @@ function snapshot(dir, env) {
     bySess.set(owner, g);
   }
   let agents = [...bySess.values()];
-  // sessions Claude Code déclarées (claudeSessionId) : modèle et sous-agents lus dans leurs transcripts
+  // sessions Claude Code déclarées (claudeSessionId) : modèle et sous-agents lus dans leurs transcripts, cherchés dans
+  // le dossier du projet puis dans ceux des autres projets inscrits (issue #29 : session lancée depuis un autre projet)
   const sids = new Map(sessions.filter((s) => s.claudeSessionId).map((s) => [s.claudeSessionId, s.id]));
   if (sids.size) {
     try {
-      const ca = L.claudeAgents([dir], sids, new Map(sessions.map((s) => [s.id, { name: s.name, alive: s.alive }])), classify);
+      const ca = L.claudeAgents(L.projectDirs(dir, env && env.dirs), sids, new Map(sessions.map((s) => [s.id, { name: s.name, alive: s.alive }])), classify);
       for (const a of ca) { delete a._tools; const g = agents.find((x) => x.session === a.session); if (g) { g.model = g.model || a.model; g.agents.push(...a.agents); Object.assign(g.agentTypes, a.agentTypes); } else agents.push(a); }
     } catch {}
   }

@@ -53,6 +53,7 @@ const DICT = {
     'relaunch.reason.unknownOwner': 'Session propriétaire introuvable.', 'relaunch.reason.tool': 'Un outil n\'est pas une session Claude Code.', 'relaunch.reason.you': '« Toi » n\'est pas une session Claude Code.',
     'relaunch.reason.events': '« Événements » n\'est pas une session Claude Code.', 'relaunch.reason.quota': 'Les quotas ne sont pas une session Claude Code.', 'relaunch.reason.unknown': 'Nœud inconnu : aucune session Claude Code.',
     'relaunch.reason.recent': 'Transcrit modifié il y a moins d\'une minute : la session est peut-être utilisée ailleurs.', 'relaunch.reason.running': 'Une exécution est déjà en cours pour cette session.',
+    'relaunch.reason.otherFolder': 'Le dossier de la session n\'est pas dans un projet inscrit : rien n\'est lancé.',
     'relaunch.reason.cmd': 'claude est un script .cmd, refusé (aucun shell). Indique le fichier .exe avec claudePath dans config.json.', 'relaunch.reason.missing': 'Binaire claude introuvable. Réglage : claudePath dans config.json, ou ORCH_DASHBOARD_CLAUDE.',
     'map.title': 'Carte en direct', 'map.reset': 'Disposition automatique', 'map.resetTip': 'Remet chaque bulle à sa place d\'origine', 'map.aria': 'Carte en direct de l\'orchestrateur',
     'map.count': (p) => `${p.s} session${s_(p.s)} active${s_(p.s)} · ${p.a} sous-agent${s_(p.a)} en cours${p.l ? ` · ${p.l} lien${s_(p.l)} actif${s_(p.l)}` : ''}`,
@@ -130,6 +131,7 @@ const DICT = {
     'relaunch.reason.unknownOwner': 'Owning session not found.', 'relaunch.reason.tool': 'A tool is not a Claude Code session.', 'relaunch.reason.you': '"You" is not a Claude Code session.',
     'relaunch.reason.events': '"Events" is not a Claude Code session.', 'relaunch.reason.quota': 'Quotas are not a Claude Code session.', 'relaunch.reason.unknown': 'Unknown node: no Claude Code session.',
     'relaunch.reason.recent': 'Transcript changed less than a minute ago: the session may be in use elsewhere.', 'relaunch.reason.running': 'A run is already in progress for this session.',
+    'relaunch.reason.otherFolder': 'The session folder is not in a registered project: nothing is run.',
     'relaunch.reason.cmd': 'claude is a .cmd script, refused (no shell). Give the .exe file with claudePath in config.json.', 'relaunch.reason.missing': 'claude binary not found. Setting: claudePath in config.json, or ORCH_DASHBOARD_CLAUDE.',
     'map.title': 'Live map', 'map.reset': 'Auto layout', 'map.resetTip': 'Put every bubble back in its original place', 'map.aria': 'Live map of the orchestrator',
     'map.count': (p) => `${p.s} active session${s_(p.s)} · ${p.a} sub-agent${s_(p.a)} running${p.l ? ` · ${p.l} active link${s_(p.l)}` : ''}`,
@@ -1176,7 +1178,7 @@ function relaunchConfirmBox(node, sess) {
   const cmd = ['claude', '-p', '--resume', sess.claudeSessionId, '--output-format', 'json', ...(mode ? ['--permission-mode', mode] : [])].join(' ');
   const row = (k, v) => h('div', { class: 'wrow' }, h('span', { class: 'wk' }, t(k)), h('span', { class: 'wv' }, v));
   return h('div', { class: 'where rlconfirm' }, h('div', { class: 'wt' }, t('relaunch.title')),
-    row('relaunch.project', tr(snap.project.name)), row('relaunch.session', tr(sess.name)), row('relaunch.dir', snap.project.dir || ''),
+    row('relaunch.project', tr(snap.project.name)), row('relaunch.session', tr(sess.name)), row('relaunch.dir', (relaunchPlanOf(node) || {}).dir || snap.project.dir || ''),
     row('relaunch.cmd', h('code', { class: 'mono' }, cmd)),
     h('div', { class: 'muted' }, t('relaunch.note')),
     h('div', { class: 'acts' },
@@ -1238,7 +1240,7 @@ function msgConfirmBox(node, sess) {
   const row = (k, v) => h('div', { class: 'wrow' }, h('span', { class: 'wk' }, t(k)), h('span', { class: 'wv' }, v));
   const by = node.startsWith('a:') ? t('msg.byAgent', { a: node.slice(2) }) : sess.kind === 'workflow' ? t('msg.byWorkflow', { w: tr(sess.name) || sess.id }) : '';
   return h('div', { class: 'where rlconfirm' }, h('div', { class: 'wt' }, t('msg.title')),
-    row('relaunch.project', tr(snap.project.name)), row('relaunch.session', tr(sess.name)), row('relaunch.dir', snap.project.dir || ''),
+    row('relaunch.project', tr(snap.project.name)), row('relaunch.session', tr(sess.name)), row('relaunch.dir', (relaunchPlanOf(node) || {}).dir || snap.project.dir || ''),
     row('relaunch.cmd', h('code', { class: 'mono' }, cmd)),
     h('div', { class: 'muted' }, t('msg.len', { n: [...text].length })),
     by ? h('div', { class: 'muted' }, by) : null,

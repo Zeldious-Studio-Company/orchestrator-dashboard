@@ -353,13 +353,15 @@ const sanitize = (d) => path.resolve(d).replace(/[^a-zA-Z0-9]/g, '-');
 const transcriptPath = new Map(); // sid -> { file, at }
 function findTranscript(sid, dirs) {
   if (!/^[A-Za-z0-9_-]+$/.test(sid)) return null;
-  const c = transcriptPath.get(sid);
+  const ck = `${sid}|${dirs.join('|')}`; // un échec mis en cache vaut pour cette liste de dossiers seulement (issue #29)
+  const c = transcriptPath.get(ck);
   if (c && c.file && stat(c.file)) return c.file;
   if (c && !c.file && Date.now() - c.at < 10 * 60 * 1000) return null;
   const projects = path.join(claudeRoot(), 'projects');
   let file = null;
   // seuls les dossiers des projets inscrits sont cherchés (jamais tout <racine Claude>/projects) : d'abord leur dossier
-  // exact, puis les dossiers de leurs worktrees et sous-dossiers, dont le nom commence par « <dossier assaini>- »
+  // exact, puis les dossiers de leurs worktrees et sous-dossiers, dont le nom commence par « <dossier assaini>- ».
+  // dirs : le projet lu d'abord, puis les autres projets inscrits (issue #29 : session lancée depuis un autre projet)
   const norm = (s) => (process.platform === 'win32' ? s.toLowerCase() : s);
   for (const d of dirs) { const f = path.join(projects, sanitize(d), `${sid}.jsonl`); if (stat(f)) { file = f; break; } }
   if (!file) {
@@ -372,8 +374,38 @@ function findTranscript(sid, dirs) {
       }
     }
   }
-  transcriptPath.set(sid, { file, at: Date.now() });
+  if (transcriptPath.size > 2000) transcriptPath.clear();
+  transcriptPath.set(ck, { file, at: Date.now() });
   return file;
+}
+// dossier de travail d'une session (issue #29) : le « cwd » le plus récent de son transcript ; '' si absent ou illisible
+const CWD_RE = /"cwd":("(?:[^"\\]|\\.)*")/g;
+function transcriptCwd(f) {
+  const raw = lastMatch(CWD_RE, tailText(f, 256 * 1024) || '');
+  if (!raw) return '';
+  try { const v = JSON.parse(raw); return typeof v === 'string' && path.isAbsolute(v) ? v : ''; } catch { return ''; }
+}
+// projets inscrits passés aux recherches de transcripts : celui du projet d'abord, sans doublon (issue #29)
+function projectDirs(dir, others) {
+  const key = (d) => (process.platform === 'win32' ? path.resolve(d).toLowerCase() : path.resolve(d));
+  const seen = new Set();
+  return [dir, ...(Array.isArray(others) ? others : [])].filter((d) => typeof d === 'string' && d && !seen.has(key(d)) && seen.add(key(d)));
+}
+// dossier où relancer une session ou lui écrire (issue #29) : { dir, file }. Le transcript est cherché dans tous les
+// projets inscrits. Trouvé ailleurs que dans le dossier Claude du projet : dir = le cwd de son transcript, gardé seulement
+// s'il est un dossier existant, dans un projet inscrit, et si son nom assaini est celui du dossier du transcript ;
+// sinon dir = null (relance refusée). Transcript introuvable : dir = le dossier du projet (comportement d'origine).
+function sessionDir(sid, projectDir, dirs) {
+  const all = projectDirs(projectDir, dirs);
+  const file = findTranscript(sid, all);
+  if (!file) return { dir: projectDir, file: null };
+  const norm = (x) => (process.platform === 'win32' ? x.toLowerCase() : x);
+  const folder = norm(path.basename(path.dirname(file)));
+  if (folder === norm(sanitize(projectDir))) return { dir: projectDir, file };
+  const cwd = transcriptCwd(file);
+  const st = cwd && stat(cwd);
+  if (st && st.isDirectory() && norm(sanitize(cwd)) === folder && all.some((d) => inside(cwd, d))) return { dir: cwd, file };
+  return { dir: null, file };
 }
 function lastMatch(re, txt) { let m, last = null; re.lastIndex = 0; while ((m = re.exec(txt))) last = m[1]; return last; }
 // modèle des réponses de l'agent (message), à défaut des requêtes (params) ; jamais un champ « model » quelconque
@@ -683,7 +715,7 @@ function attachTasks(snap) {
 module.exports = {
   attachTask, attachTasks, T, toNative, same, inside, readText, stat, listDir, tailText, tailLines, readJson, readShConfig,
   WIN_TASKLIST, WIN_EXPLORER, refreshProcs, pidAlive, classifier, BASE_TOOLS, toolWhat, guardWhat, sigOf, maskSecrets, hideCommands, shown,
-  RECENT_MS, LIVE_MS, claudeRoot, stateDir, rotateLog, settings, usageBand, findTranscript, transcriptInfo, readRoster, claudeAgents, attributeSubagentTools,
+  RECENT_MS, LIVE_MS, claudeRoot, stateDir, rotateLog, settings, usageBand, findTranscript, transcriptCwd, projectDirs, sessionDir, transcriptInfo, readRoster, claudeAgents, attributeSubagentTools,
   httpUrl, cleanText, plain, editorUrl, stepContext, localTarget, normStep, itemRefs,
   SID_RE, RESUME_TEXT, PERMISSION_MODES, RELAUNCH_MAX_MS, WRITE_QUIET_MS, ACTION_BODY_MAX, WIN_TASKKILL,
   claudeCommand, resumeArgs, childEnv, relaunchPlan, refusalOf, messageText, MESSAGE_MAX_CHARS,

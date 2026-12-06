@@ -50,7 +50,7 @@ Every field is optional except those marked *(required)*. Dates are ISO 8601 (`2
     "status": "waiting",                               // running | starting | waiting | blocked | paused | done | handed-off | idle | failed
     "phase": "Build", "mode": "…", "inProgress": ["SHOP-12"], "waitingFor": "review", "blockedReason": "…",
     "model": "claude-sonnet-5-5",                      // model shown in the bubble
-    "claudeSessionId": "…",                            // Claude Code session: model and sub-agents read from its transcript; letters, digits, _ and -, 8 to 80 characters, not starting with "-". Relaunchable and writable from the page only when alive is false (sub-agents relaunch or write to their owning session; the dashboard's own config.json sets the binary, never this file)
+    "claudeSessionId": "…",                            // Claude Code session: model and sub-agents read from its transcript, looked up in this project's Claude folder, then in the folder of any other registered project (a session started from another registered project, such as a game repository, keeps its sub-agents and workflow agents on the map); letters, digits, _ and -, 8 to 80 characters, not starting with "-". Relaunchable and writable from the page only when alive is false (sub-agents relaunch or write to their owning session; the dashboard's own config.json sets the binary, never this file)
     "started": "…", "updated": "…", "host": "…", "note": "…", "pending": false   // pending: true keeps the session on the map while it is not done, even if not alive
   }],
 

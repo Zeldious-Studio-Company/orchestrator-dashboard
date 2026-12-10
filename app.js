@@ -829,7 +829,7 @@ function buildMap() {
   const walk = (s, d) => { sess.push(s); if (d < 4) for (const c of shown.filter((x) => x.parent === s.id).sort(order)) walk(c, d + 1); };
   for (const r of shown.filter((s) => !s.parent || !keys.has(s.parent)).sort(order)) walk(r, 0);
   if (!sess.length) for (const s of allSess.filter((x) => !x.human).sort(order).slice(0, 2)) sess.push(s); // rien de vivant : un repère
-  const MAXS = 6, sessShown = sess.slice(0, MAXS), sessHidden = sess.length - sessShown.length;
+  const MAXS = Infinity, sessShown = sess.slice(0, MAXS), sessHidden = sess.length - sessShown.length;
   const sessNodes = sessShown.map((s) => {
     const id = `s:${s.id}`;
     const a = agentsBySess.get(s.id);
@@ -871,7 +871,7 @@ function buildMap() {
     .sort((a, b) => (roster.has(b[0]) - roster.has(a[0]))
       || (!roster.has(a[0]) && (b[1].inst.some((x) => x.status === 'running') - a[1].inst.some((x) => x.status === 'running')))
       || a[0].localeCompare(b[0]));
-  const MAXA = 24, agentList = typeList.slice(0, MAXA), agentHidden = typeList.length - agentList.length;
+  const MAXA = Infinity, agentList = typeList.slice(0, MAXA), agentHidden = typeList.length - agentList.length;
   const agentNodes = [];
   const modelLive = {};
   for (const [ty, y] of agentList) {

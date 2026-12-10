@@ -493,6 +493,15 @@ function wfJournal(f) {
   wfCache.set(f, { mtimeMs: st.mtimeMs, size: st.size, data });
   return data;
 }
+// type (bulle de la carte) d'un sous-agent : un agent de workflow prend son libellé (« cadrage:producer »), pour que
+// chaque agent d'un workflow ait son propre nœud au lieu d'une seule bulle « workflow-subagent » ; les autres gardent
+// leur type d'agent. Le libellé est nettoyé (pas de « > », séparateur des liens de la carte).
+function agentTypeOf(meta, wf, j) {
+  const type = meta.agentType || 'agent';
+  if (!wf || (meta.agentType && meta.agentType !== 'workflow-subagent')) return type;
+  const label = String(meta.description || (j && j.label) || '').replace(/[>\s]+/g, ' ').trim().slice(0, 60);
+  return label || type;
+}
 function subAgents(sessDir, now, parentStopped, classify) {
   const out = [];
   const scan = (dir, wf, journal) => {
@@ -510,7 +519,7 @@ function subAgents(sessDir, now, parentStopped, classify) {
       else if (info && info.finished && !j) status = 'done';
       else status = now - st.mtimeMs < LIVE_MS && !parentStopped ? 'running' : 'silent';
       out.push({
-        id: m[1], type: meta.agentType || 'agent', description: meta.description || (j && j.label) || '',
+        id: m[1], type: agentTypeOf(meta, wf, j), description: meta.description || (j && j.label) || '',
         alias: meta.model || '', model: (info && info.model) || meta.pickedEffortModel || '',
         status, mtime: Math.round(st.mtimeMs), workflow: wf, background: meta.requestShape === 'background',
         tools: info ? info.tools : [], lastRefusal: info ? info.lastRefusal : null,
@@ -715,7 +724,7 @@ function attachTasks(snap) {
 module.exports = {
   attachTask, attachTasks, T, toNative, same, inside, readText, stat, listDir, tailText, tailLines, readJson, readShConfig,
   WIN_TASKLIST, WIN_EXPLORER, refreshProcs, pidAlive, classifier, BASE_TOOLS, toolWhat, guardWhat, sigOf, maskSecrets, hideCommands, shown,
-  RECENT_MS, LIVE_MS, claudeRoot, stateDir, rotateLog, settings, usageBand, findTranscript, transcriptCwd, projectDirs, sessionDir, transcriptInfo, readRoster, claudeAgents, attributeSubagentTools,
+  RECENT_MS, LIVE_MS, agentTypeOf, claudeRoot, stateDir, rotateLog, settings, usageBand, findTranscript, transcriptCwd, projectDirs, sessionDir, transcriptInfo, readRoster, claudeAgents, attributeSubagentTools,
   httpUrl, cleanText, plain, editorUrl, stepContext, localTarget, normStep, itemRefs,
   SID_RE, RESUME_TEXT, PERMISSION_MODES, RELAUNCH_MAX_MS, WRITE_QUIET_MS, ACTION_BODY_MAX, WIN_TASKKILL,
   claudeCommand, resumeArgs, childEnv, relaunchPlan, refusalOf, messageText, MESSAGE_MAX_CHARS,
